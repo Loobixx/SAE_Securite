@@ -104,3 +104,18 @@ Add-DnsServerPrimaryZone -Name "valdore-services.fr" -ReplicationScope "Forest"
 Add-DnsServerResourceRecordA -ZoneName "valdore-services.fr" -Name "www" -IPv4Address "203.0.113.2"
 Add-DnsServerResourceRecordA -ZoneName "valdore-services.fr" -Name "extranet" -IPv4Address "203.0.113.2"
 Add-DnsServerResourceRecordA -ZoneName "valdore-services.fr" -Name "mail" -IPv4Address "203.0.113.2"
+
+#### GPO
+#durcissement de la politique de mots de passe et verrouillage du domaine
+Set-ADDefaultDomainPasswordPolicy -Identity "valdore.local" -MinPasswordLength 12 -ComplexityEnabled $true -LockoutThreshold 5 -LockoutDuration "00:15:00" -LockoutObservationWindow "00:15:00"
+
+#creation et liaison d'une GPO de securite sur l'OU Postes
+New-GPO -Name "GPO_Securite_Postes" | New-GPLink -Target "OU=Postes,OU=Valdore_Services,DC=valdore,DC=local"
+
+#verrouillage automatique de la session apres 10 minutes d'inactivite
+Set-GPRegistryValue -Name "GPO_Securite_Postes" -Key "HKCU\Software\Policies\Microsoft\Windows\Control Panel\Desktop" -ValueName "ScreenSaveActive" -Type String -Value "1"
+Set-GPRegistryValue -Name "GPO_Securite_Postes" -Key "HKCU\Software\Policies\Microsoft\Windows\Control Panel\Desktop" -ValueName "ScreenSaverIsSecure" -Type String -Value "1"
+Set-GPRegistryValue -Name "GPO_Securite_Postes" -Key "HKCU\Software\Policies\Microsoft\Windows\Control Panel\Desktop" -ValueName "ScreenSaveTimeOut" -Type String -Value "600"
+
+#blocage de l'invite de commandes pour les utilisateurs standards
+Set-GPRegistryValue -Name "GPO_Securite_Postes" -Key "HKCU\Software\Policies\Microsoft\Windows\System" -ValueName "DisableCMD" -Type DWord -Value 1
